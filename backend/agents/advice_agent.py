@@ -1,9 +1,10 @@
 class AdviceAgent:
-    """建议智能体：根据风险等级输出学习策略。"""
+    """Generate study advice for a task and risk level."""
 
     def generate_advice(self, task: dict, risk_level: str) -> dict:
         course = task.get("course_name", "课程")
         task_name = task.get("task_name", "任务")
+
         if risk_level == "高风险":
             return {
                 "risk_level": risk_level,
@@ -13,6 +14,7 @@ class AdviceAgent:
                 "review_strategy": "只复习与提交要求直接相关的重点，避免无目标通读。",
                 "breakdown_strategy": "拆成资料准备、主体完成、检查提交三步，每步设定明确结束标准。",
             }
+
         if risk_level == "中风险":
             return {
                 "risk_level": risk_level,
@@ -22,6 +24,7 @@ class AdviceAgent:
                 "review_strategy": "采用错题或问题清单复习，每次学习后做 5 分钟总结。",
                 "breakdown_strategy": "按章节、功能或报告结构拆分，逐项打勾完成。",
             }
+
         return {
             "risk_level": risk_level,
             "advice": f"{course}《{task_name}》当前风险较低，可以按常规节奏推进。",
@@ -33,5 +36,4 @@ class AdviceAgent:
 
     @staticmethod
     def llm_prompt_template(task: dict, risk_level: str) -> str:
-        """预留给大语言模型 API 的提示词模板，本项目默认不依赖外部 API。"""
         return f"请根据任务 {task} 和风险等级 {risk_level} 生成学习建议。"

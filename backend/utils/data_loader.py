@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+import os
+import tempfile
 from pathlib import Path
 
 import pandas as pd
@@ -5,7 +9,12 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE_DIR / "data"
-OUTPUT_DIR = BASE_DIR / "outputs"
+WRITABLE_BASE_DIR = (
+    Path(tempfile.gettempdir()) / "student_learning_ai_agent_web"
+    if os.getenv("VERCEL")
+    else BASE_DIR
+)
+OUTPUT_DIR = WRITABLE_BASE_DIR / "outputs"
 CHART_DIR = OUTPUT_DIR / "charts"
 PREDICTION_DIR = OUTPUT_DIR / "predictions"
 
@@ -25,28 +34,29 @@ REQUIRED_COLUMNS = [
 
 
 def ensure_directories() -> None:
-    """创建项目运行所需目录。"""
+    """Create runtime directories for generated files."""
     for directory in [DATA_DIR, OUTPUT_DIR, CHART_DIR, PREDICTION_DIR]:
         directory.mkdir(parents=True, exist_ok=True)
 
 
 def load_csv_data(file_path: str | Path) -> pd.DataFrame:
-    """读取 CSV 并检查字段完整性。"""
+    """Load CSV data and validate required columns."""
     ensure_directories()
-    df = pd.read_csv(file_path)
+    path = Path(file_path)
+    df = pd.read_csv(path)
     missing_columns = [column for column in REQUIRED_COLUMNS if column not in df.columns]
     if missing_columns:
-        raise ValueError(f"CSV 缺少必要字段：{', '.join(missing_columns)}")
+        raise ValueError(f"CSV missing required columns: {', '.join(missing_columns)}")
     return df
 
 
 def load_demo_data() -> pd.DataFrame:
-    """读取演示数据。演示数据仅用于课程展示，正式提交时应替换为自行收集的数据。"""
+    """Load demo data for the course project demo."""
     return load_csv_data(DATA_DIR / "learning_tasks_demo.csv")
 
 
 def save_dataframe(df: pd.DataFrame, file_path: str | Path) -> Path:
-    """保存 DataFrame 到 CSV。"""
+    """Save a DataFrame to CSV in a writable runtime location."""
     ensure_directories()
     path = Path(file_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -55,7 +65,7 @@ def save_dataframe(df: pd.DataFrame, file_path: str | Path) -> Path:
 
 
 def dataframe_to_records(df: pd.DataFrame) -> list[dict]:
-    """将 DataFrame 转为 JSON 友好的记录列表。"""
+    """Convert a DataFrame into JSON-friendly records."""
     safe_df = df.copy()
     for column in safe_df.columns:
         if pd.api.types.is_datetime64_any_dtype(safe_df[column]):

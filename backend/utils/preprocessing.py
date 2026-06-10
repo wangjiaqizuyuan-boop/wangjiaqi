@@ -18,9 +18,10 @@ FEATURE_COLUMNS = [
 
 
 def clean_learning_data(df: pd.DataFrame, today: date | None = None) -> pd.DataFrame:
-    """清洗学习任务数据并构造剩余天数。"""
+    """Clean task data and derive days remaining."""
     today = today or date.today()
     cleaned = df.copy()
+
     cleaned["deadline"] = pd.to_datetime(cleaned["deadline"], errors="coerce")
     cleaned["estimated_hours"] = pd.to_numeric(cleaned["estimated_hours"], errors="coerce")
     cleaned["completion_rate"] = pd.to_numeric(cleaned["completion_rate"], errors="coerce")
@@ -43,7 +44,7 @@ def clean_learning_data(df: pd.DataFrame, today: date | None = None) -> pd.DataF
 
 
 def encode_learning_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """编码难度和任务类型。"""
+    """Encode difficulty and task type features."""
     encoded = df.copy()
     encoded["difficulty_level_encoded"] = encoded["difficulty_level"].map(DIFFICULTY_MAP).fillna(2).astype(int)
     task_types = sorted(encoded["task_type"].astype(str).unique().tolist())
@@ -53,11 +54,14 @@ def encode_learning_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
 
 
 def build_feature_matrix(df: pd.DataFrame) -> np.ndarray:
-    """构造模型特征矩阵。"""
+    """Build the feature matrix used by the classifier."""
     return df[FEATURE_COLUMNS].to_numpy()
 
 
-def preprocess_for_model(df: pd.DataFrame, today: date | None = None) -> tuple[pd.DataFrame, np.ndarray, np.ndarray, dict]:
+def preprocess_for_model(
+    df: pd.DataFrame, today: date | None = None
+) -> tuple[pd.DataFrame, np.ndarray, np.ndarray, dict]:
+    """Clean, encode, and convert the dataset for model training."""
     cleaned = clean_learning_data(df, today=today)
     encoded, encoders = encode_learning_data(cleaned)
     x = build_feature_matrix(encoded)
@@ -66,6 +70,7 @@ def preprocess_for_model(df: pd.DataFrame, today: date | None = None) -> tuple[p
 
 
 def prepare_single_task_features(task: dict, encoders: dict, today: date | None = None) -> np.ndarray:
+    """Convert a single task payload into model features."""
     task_df = pd.DataFrame([task])
     cleaned = clean_learning_data(task_df, today=today)
     cleaned["difficulty_level_encoded"] = cleaned["difficulty_level"].map(

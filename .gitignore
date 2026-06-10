@@ -10,12 +10,15 @@ venv/
 .venv/
 
 # Runtime outputs
-backend/outputs/charts/
-backend/outputs/predictions/
+backend/outputs/
 frontend/vite_stdout.log
 frontend/vite_stderr.log
 backend/outputs/fastapi_stdout.log
 backend/outputs/fastapi_stderr.log
+
+# Vercel local metadata
+backend/.vercel/
+frontend/.vercel/
 
 # OS/editor files
 .DS_Store

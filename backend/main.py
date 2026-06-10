@@ -4,15 +4,15 @@ from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from agents import AdviceAgent, PlannerAgent, ReportAgent, RiskEvaluatorAgent, TaskParserAgent
 from models.train_model import train_model
-from utils.data_loader import CHART_DIR, dataframe_to_records, ensure_directories, load_demo_data
-from utils.visualization import generate_all_charts
+from utils.data_loader import dataframe_to_records, ensure_directories, load_demo_data
+from utils.visualization import generate_all_charts, render_chart_bytes
 
 
 ensure_directories()
@@ -30,8 +30,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-app.mount("/charts", StaticFiles(directory=str(CHART_DIR)), name="charts")
 
 parser_agent = TaskParserAgent()
 planner_agent = PlannerAgent()
@@ -118,29 +116,38 @@ def train_model_api() -> dict:
 
 
 @app.get("/api/charts")
-def get_charts() -> dict:
+def get_charts(request: Request) -> dict:
     try:
-        chart_paths = generate_all_charts(
-            MODEL_BUNDLE["prediction_df"] if MODEL_BUNDLE else CURRENT_DF,
-            output_dir=CHART_DIR,
-        )
+        chart_df = MODEL_BUNDLE["prediction_df"] if MODEL_BUNDLE else CURRENT_DF
+        generate_all_charts(chart_df)
+        base_url = str(request.base_url).rstrip("/")
         charts = [
             {
                 "key": key,
                 "title": title,
-                "url": f"/charts/{Path(path).name}",
+                "url": f"{base_url}/api/charts/{key}.png",
             }
-            for key, title, path in [
-                ("course_task_counts", "各课程任务数量柱状图", chart_paths["course_task_counts"]),
-                ("completion_distribution", "任务完成率分布图", chart_paths["completion_distribution"]),
-                ("course_pressure", "不同课程学习压力图", chart_paths["course_pressure"]),
-                ("risk_distribution", "逾期风险分布图", chart_paths["risk_distribution"]),
-                ("daily_time_demand", "每日学习时间需求图", chart_paths["daily_time_demand"]),
+            for key, title in [
+                ("course_task_counts", "各课程任务数量柱状图"),
+                ("completion_distribution", "任务完成率分布图"),
+                ("course_pressure", "不同课程学习压力图"),
+                ("risk_distribution", "逾期风险分布图"),
+                ("daily_time_demand", "每日学习时间需求图"),
             ]
         ]
         return {"message": "图表生成成功", "charts": charts}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"图表生成失败：{exc}") from exc
+
+
+@app.get("/api/charts/{chart_key}.png")
+def get_chart_image(chart_key: str) -> Response:
+    chart_df = MODEL_BUNDLE["prediction_df"] if MODEL_BUNDLE else CURRENT_DF
+    try:
+        chart_bytes = render_chart_bytes(chart_key, chart_df)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return Response(content=chart_bytes, media_type="image/png")
 
 
 @app.post("/api/generate-plan")

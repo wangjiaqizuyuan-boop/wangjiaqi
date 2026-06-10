@@ -6,7 +6,7 @@ from utils.data_loader import REQUIRED_COLUMNS
 
 
 class TaskParserAgent:
-    """任务解析智能体：检查字段、识别缺失数据并统一格式。"""
+    """Validate task data and normalize single-task payloads."""
 
     def parse_dataframe(self, df: pd.DataFrame) -> dict:
         missing_columns = [column for column in REQUIRED_COLUMNS if column not in df.columns]
@@ -26,7 +26,6 @@ class TaskParserAgent:
         }
 
     def normalize_task(self, task: dict) -> dict:
-        """补齐单条任务预测所需字段。"""
         normalized = task.copy()
         normalized.setdefault("student_id", "FORM")
         normalized.setdefault("task_type", "自定义")

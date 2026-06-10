@@ -8,7 +8,7 @@ from utils.preprocessing import DIFFICULTY_MAP, prepare_single_task_features
 
 
 class RiskEvaluatorAgent:
-    """风险评估智能体：规则评分 + 可选机器学习预测。"""
+    """Combine heuristics and model predictions into a risk level."""
 
     def evaluate_task(self, task: dict, model_bundle: dict | None = None, today: date | None = None) -> dict:
         today = today or date.today()
@@ -46,6 +46,7 @@ class RiskEvaluatorAgent:
             if hasattr(model, "predict_proba") and len(model.classes_) > 1:
                 class_index = list(model.classes_).index(1)
                 model_probability = float(model.predict_proba(features)[0][class_index])
+
             if model_prediction == 1 and risk_level == "低风险":
                 risk_level = "中风险"
                 priority = "P2"

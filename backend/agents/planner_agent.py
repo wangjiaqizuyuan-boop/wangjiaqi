@@ -6,7 +6,7 @@ import pandas as pd
 
 
 class PlannerAgent:
-    """学习计划智能体：输出每日学习小时数和计划摘要。"""
+    """Generate daily study plans from task constraints."""
 
     def generate_plan_for_task(self, task: dict, today: date | None = None) -> dict:
         today = today or date.today()
@@ -30,6 +30,7 @@ class PlannerAgent:
         required_per_day = remaining_hours / available_days
         compressed = required_per_day > daily_available_hours
         plan_hours = daily_available_hours if compressed else required_per_day
+
         daily_plan = []
         unfinished = remaining_hours
         for offset in range(available_days):
@@ -50,6 +51,7 @@ class PlannerAgent:
         )
         if compressed:
             summary += " 当前每日可用时间偏紧，应优先完成可提交版本，并适当增加学习时长。"
+
         return {
             "days_remaining": days_remaining,
             "remaining_hours": round(remaining_hours, 2),

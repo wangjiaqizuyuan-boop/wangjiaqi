@@ -1,5 +1,5 @@
 class ReportAgent:
-    """报告智能体：生成可用于课程报告的说明文字。"""
+    """Generate report-ready summary text."""
 
     def generate_report_text(self, metrics: dict | None = None) -> str:
         metrics = metrics or {}
