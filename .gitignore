@@ -1,0 +1,23 @@
+# Frontend dependencies and builds
+frontend/node_modules/
+frontend/dist/
+
+# Python caches and virtual environments
+backend/__pycache__/
+backend/**/*.pyc
+backend/.venv/
+venv/
+.venv/
+
+# Runtime outputs
+backend/outputs/charts/
+backend/outputs/predictions/
+frontend/vite_stdout.log
+frontend/vite_stderr.log
+backend/outputs/fastapi_stdout.log
+backend/outputs/fastapi_stderr.log
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+desktop.ini
